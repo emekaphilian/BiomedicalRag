@@ -1,4 +1,5 @@
-const API_BASE = import.meta.env.VITE_API_URL ?? "http://127.0.0.1:8000";
+const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, "") ||
+  (import.meta.env.DEV ? "http://127.0.0.1:8000" : "");
 let apiToken = "";
 
 export function getApiToken(): string {
@@ -10,6 +11,9 @@ export function setApiToken(token: string): void {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (!API_BASE) {
+    throw new Error("The API URL is not configured. Set VITE_API_URL and redeploy the frontend.");
+  }
   const headers = new Headers(init?.headers);
   const token = getApiToken();
   if (token) headers.set("Authorization", `Bearer ${token}`);

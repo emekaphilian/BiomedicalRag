@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: biomedical-rag-api
+    runtime: docker
+    plan: 1c-2g
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: biomedical-rag-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: BIOMEDRAG_STATE_DB
+        value: /var/data/biomedrag_state.sqlite3
+      - key: HF_HOME
+        value: /var/data/huggingface
+      - key: BIOMEDRAG_LOCAL_STANDALONE_ACCESS
+        value: "false"
+      - key: BIOMEDRAG_API_TOKENS
+        sync: false
+      - key: BIOMEDRAG_CORS_ORIGINS
+        sync: false
+      - key: COHERE_API_KEY
+        sync: false

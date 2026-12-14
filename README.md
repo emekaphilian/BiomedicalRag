@@ -1,9 +1,9 @@
 # 🧬 Biomedical RAG — Medical Question Answering System
 
-> A domain-specific Retrieval-Augmented Generation system for grounded biomedical Q&A, built on 32,814 MedQuAD documents with hybrid retrieval, Cohere Command-R, and a research-grade evaluation framework.
+> A research prototype for biomedical question answering with a React + TypeScript frontend, a FastAPI backend, hybrid retrieval, optional Cohere/OpenAI/Hugging Face generation, and evaluation and governance tools.
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Cohere](https://img.shields.io/badge/Cohere-Command--R-39594C?style=flat-square)](https://cohere.com)
+[![Cohere](https://img.shields.io/badge/Provider-Cohere-39594C?style=flat-square)](https://cohere.com)
 [![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0064BD?style=flat-square)](https://faiss.ai)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
 
@@ -12,7 +12,7 @@
 ## 📋 Table of Contents
 
 - [Overview](#overview)
-- [Live Demo](#live-demo)
+- [Deployment Status](#deployment-status)
 - [Architecture](#architecture)
 - [Project Status](#project-status)
 - [Quick Start](#quick-start)
@@ -37,11 +37,11 @@ This project implements a **research prototype for biomedical question answering
 | Feature | Standard RAG | This System |
 |---|---|---|
 | Retrieval | Dense-only | **Hybrid: FAISS + BM25 + RRF** |
-| Reranking | None | **Cross-encoder (ms-marco-MiniLM)** |
+| Reranking | None | **Available as an evaluation strategy; not enabled on every normal query** |
 | Safety | None | **Refusal logic + confidence thresholds** |
 | Query handling | One-size-fits-all | **Query classification (factoid / multi-hop / adversarial)** |
 | Evaluation | Evolving | **PubMedQA labeled adapter + expanded adversarial cases** |
-| Corpus | Generic | **32,814 MedQuAD biomedical QA pairs** |
+| Corpus | Generic | **Biomedical documents from local files/uploads, with optional PubMed fallback** |
 
 ---
 
@@ -107,8 +107,8 @@ User Query
                    │
                    ▼
       ┌────────────────────────┐
-      │   Cohere Command-R+    │
-      │   (streaming)          │
+      │ Configured provider/model │
+      │ Cohere / OpenAI / HF      │
       └────────────┬───────────┘
                    │
                    ▼
@@ -119,12 +119,11 @@ User Query
 
 | Statistic | Value |
 |---|---|
-| Source | [MedQuAD](https://github.com/abachaa/MedQuAD) — NLM/NIH |
-| XML files processed | 22,548 |
-| Biomedical QA pairs | 32,814 |
+| Default corpus | Optional normalized files under `data/processed/downloaded_sources/` |
+| Data included in Git | No; local corpus files are ignored by `.gitignore` |
+| External fallback | Optional PubMed abstracts via NCBI E-utilities |
 | Embedding model | `all-MiniLM-L6-v2` (SentenceTransformers) |
-| Index type | FAISS IndexFlatIP (cosine similarity) |
-| Chunk size | 900 tokens / 150 overlap |
+| Index type | FAISS vector store; sparse BM25 and hybrid retrieval are also available |
 
 ### File Structure
 
@@ -156,27 +155,60 @@ Biomedical-RAG/
 
 ## Project Status
 
-| Phase | Description | Status | Completion |
-|---|---|---|---|
-| Phase 1 | Data Acquisition & Indexing | ✅ Complete | 95% |
-| Phase 2 | RAG System Implementation | ✅ Largely Complete | 85% |
-| Phase 3 | Evaluation & Optimisation | 🔄 In Progress | 30% |
-| Phase 4 | Safety, Ethics & Finalisation | 📋 Planned | 5% |
+The repository contains a working research prototype with a React + TypeScript +
+Vite frontend and a FastAPI backend. The backend exposes session, ingestion,
+retrieval, question answering, evaluation, audit, review, security, fairness,
+and risk-management endpoints. The Python pipeline supports dense, sparse,
+hybrid retrieval and reranking, plus configurable Cohere, OpenAI, and Hugging Face
+providers.
 
-**Overall: ~65–70% complete**
+| Area | Current status |
+|---|---|
+| Frontend and API | Implemented; frontend production build succeeds locally |
+| Retrieval and generation | Implemented; runtime behavior depends on available corpus, model, and provider credentials |
+| Evaluation and governance | Tools and API endpoints implemented; no current benchmark result is claimed here |
+| Persistence | Session and audit metadata stored in SQLite; active services, uploaded files/indexes, rate limits, and pending repair context are process-local |
+| Production deployment | Vercel and Render configuration is in the repository; services are not provisioned and no public API URL exists yet |
 
-### Historical Phase 3 grounding results (18-query suite)
+The previously reported 18-query results are historical and are not evidence of
+current performance after subsequent changes. No overall completion percentage
+is published because there is no current, agreed project-wide scoring method.
 
-| Category | Pass Rate | Notes |
-|---|---|---|
-| Factoid questions | 5/5 (100%) | Strong on direct recall |
-| Mechanism questions | 2/4 (50%) | Improving with reranker |
-| Multi-hop reasoning | 1/3 (33%) | Cross-encoder helps |
-| Ambiguous queries | 1/3 (33%) | Confidence thresholding added |
-| Adversarial queries | 0/3 (0%) | Refusal logic implemented |
-| **Overall** | **9/18 (50%)** | **Hallucination rate: 27.8%** |
+### Deployment status
 
-Stabilisation improvements (confidence thresholding, query classification, refusal logic) have been implemented to address the failing categories.
+Deployment configuration is prepared but no cloud services have been created.
+The frontend has a Vercel SPA configuration at `frontend/vercel.json`; the API
+has a Dockerfile and Render Blueprint at the repository root. See the [Vercel
+Vite guide](https://vercel.com/docs/frameworks/frontend/vite) and [Render
+Blueprint reference](https://render.com/docs/blueprint-spec).
+
+Deploy the API first, then deploy the frontend:
+
+1. Create a Render Blueprint from this repository's `render.yaml`. The API uses
+   one `1c-2g` instance and a 1 GB persistent disk because the local runtime and
+   SQLite state require a single durable instance. Render requires a paid web
+   service for an attached persistent disk; review the plan before creating it.
+2. Set `BIOMEDRAG_API_TOKENS` to a JSON map containing a unique, random token of
+   at least 32 characters. Set `COHERE_API_KEY` if using Cohere. Initially set
+   `BIOMEDRAG_CORS_ORIGINS` to `http://localhost:5173`; replace this after the
+   Vercel production domain is known. Do not put these values in Git.
+3. In Vercel, import the same GitHub repository and set the project root to
+   `frontend`. Set `VITE_API_URL` in the Production environment and in Preview
+   too if preview deployments are enabled. Use the Render service's HTTPS
+   origin, such as `https://your-service.onrender.com`.
+   The production build fails if this variable is missing, local, or not an
+   HTTPS origin.
+4. After Vercel provides the production site domain, set
+   `BIOMEDRAG_CORS_ORIGINS` on Render to that exact origin (no trailing slash),
+   then redeploy the API. Add a separate preview origin only if preview builds
+   should be allowed to access the production API.
+5. Open the deployed site, enter the configured BiomedicalRag bearer token,
+   connect a model whose API key is configured on Render, and check API health
+   and a synthetic query.
+
+The API remains single-instance and single-worker. The attached disk persists
+SQLite state and the Hugging Face model cache, but uploaded documents and indexes
+are still held in process memory and must be uploaded again after a restart.
 
 ---
 
@@ -204,8 +236,9 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. Set `VITE_API_URL` at frontend build/dev time if the
-API is not at `http://127.0.0.1:8000`; configure `BIOMEDRAG_CORS_ORIGINS` on the
+Open `http://localhost:5173`. Local development defaults to
+`http://127.0.0.1:8000`; set `VITE_API_URL` to override it. Production builds
+require a public HTTPS `VITE_API_URL`. Configure `BIOMEDRAG_CORS_ORIGINS` on the
 API server with a comma-separated allowlist when using another frontend origin.
 `BIOMEDRAG_API_TOKENS` must be a JSON object mapping principal IDs to unique,
 random bearer tokens of at least 32 ASCII characters. A principal may temporarily
@@ -236,11 +269,11 @@ During the overlap, the JSON value for that principal is an array:
 
 Session metadata, query/audit events, evaluations, reviews, and governance records
 are persisted in SQLite at `data/biomedrag_state.sqlite3` by default. Override
-the path with `BIOMEDRAG_STATE_DB`. The active RAG service, uploaded document
-contents/index, and request-scoped repair contexts remain process-local. After
-an API restart, restored sessions require provider reconfiguration and uploaded
-documents must be uploaded again. Run one API worker until those runtime objects
-and cross-worker writes have shared storage. The default CORS origin is
+the path with `BIOMEDRAG_STATE_DB`. This does not persist the active RAG service,
+provider clients, uploaded document contents/index, rate-limit counters, or
+request-scoped repair contexts. After an API restart, provider clients must be
+reconfigured and uploaded documents must be uploaded again. Run one API worker
+until those runtime objects and cross-worker writes have shared storage. The default CORS origin is
 `http://localhost:5173`.
 If Vite runs on another port, add its exact origin to
 `BIOMEDRAG_CORS_ORIGINS` (for example, `http://127.0.0.1:5174`).
@@ -271,12 +304,11 @@ retrieval, answer/retrieval evaluation, audit export, human review, security sca
 fairness screening, and operator risk endpoints. Use OpenAI or Hugging Face by
 setting `OPENAI_API_KEY` or `HUGGINGFACE_API_KEY` on the API server instead.
 
-Dashboard sessions, uploaded documents, evaluations, and audit events are held in
-API-process memory, matching the prototype's previous session-scoped behavior.
-They are not durable and may be lost when the server restarts; use the audit JSON
-export to retain a record. PII and prompt-attack checks are heuristic and do not
-constitute comprehensive protection, enterprise security certification, or
-clinical validation.
+Uploaded documents and active indexes are held in API-process memory and must be
+re-uploaded after restart. SQLite-backed session and audit metadata survives
+restart, but this does not make the whole session runtime durable. PII and
+prompt-attack checks are heuristic and do not constitute comprehensive protection,
+enterprise security certification, or clinical validation.
 
 ### Prerequisites
 
@@ -287,8 +319,8 @@ clinical validation.
 
 ```bash
 # 1. Clone
-git clone https://github.com/emekaphilian/Biomedical-RAG.git
-cd Biomedical-RAG
+git clone https://github.com/emekaphilian/BiomedicalRag.git
+cd BiomedicalRag
 
 # 2. Create virtual environment with Python 3.11
 py -3.11 -m venv venv311           # Windows
@@ -323,11 +355,10 @@ Open `http://localhost:5173` in your browser.
 
 ### First-time setup in the app
 
-1. Select **Cohere** as provider, choose **command-r-plus**
-2. Paste your Cohere API key → click **Initialise LLM**
-3. Upload a PDF (e.g. a clinical guideline or MedQuAD export)
-4. Click **Index file(s)**
-5. Ask a biomedical question in the chat
+1. Set the selected provider's API key in the API server environment (for example, `COHERE_API_KEY`).
+2. In the app, select the provider and model, then click **Connect model**. The key is not entered in the browser.
+3. Upload a PDF, DOCX, or TXT file if the API has no prepared corpus available.
+4. Ask a biomedical question in the chat and review the displayed evidence and warnings.
 
 ---
 
@@ -456,21 +487,21 @@ python evaluation/run_retrieval_eval.py \
 
 | Metric | Target | Current |
 |---|---|---|
-| Recall@5 | ≥ 0.75 | TBD (Phase 3) |
-| Recall@10 | ≥ 0.85 | TBD |
-| Precision@5 | ≥ 0.60 | TBD |
-| MRR | ≥ 0.65 | TBD |
-| Latency p95 | < 300ms | ~198ms ✅ |
+| Recall@5 | ≥ 0.75 | Not currently reported |
+| Recall@10 | ≥ 0.85 | Not currently reported |
+| Precision@5 | ≥ 0.60 | Not currently reported |
+| MRR | ≥ 0.65 | Not currently reported |
+| Latency p95 | < 300ms | Not currently reported |
 
 ### Generation metrics (Tier 2)
 
 | Metric | Target | Current |
 |---|---|---|
-| Exact Match | ≥ 35% | In progress |
-| F1 Score | ≥ 0.55 | In progress |
-| Grounding Rate | ≥ 80% | 50% (pre-stabilisation) |
-| Hallucination Rate | < 10% | 27.8% (pre-stabilisation) |
-| Refusal Accuracy | ≥ 90% | Implemented, measuring |
+| Exact Match | ≥ 35% | Not currently reported |
+| F1 Score | ≥ 0.55 | Not currently reported |
+| Grounding Rate | ≥ 80% | Not currently reported |
+| Hallucination Rate | < 10% | Not currently reported |
+| Refusal Accuracy | ≥ 90% | Not currently reported |
 
 ### Test set integrity
 
@@ -484,44 +515,50 @@ The test set is SHA-256 locked to prevent data leakage. Always run `python build
 
 Dense retrieval (FAISS) excels at semantic similarity but misses exact medical terminology. BM25 catches specific drug names, disease codes, and clinical terms that embeddings may not weight highly. Reciprocal Rank Fusion combines both rankings without requiring score normalisation.
 
-### Why Cohere Command-R?
+### Why configurable providers?
 
-Command-R has a grounded generation mode with native source attribution, making citation accuracy easier to validate. It also has a generous free tier suitable for academic research.
+The API supports Cohere, OpenAI, and Hugging Face generators so deployments can
+choose a provider and model. Credentials are read by the backend from environment
+variables; the browser does not send provider keys. Provider availability and
+model naming depend on the configured account and installed integrations.
 
 ### Why cross-encoder reranking?
 
 Bi-encoder retrieval (FAISS) optimises for recall at the cost of precision. The cross-encoder re-scores candidate chunks using the full query–passage interaction, significantly improving precision@3. The tradeoff is latency (~50–100ms additional), which is acceptable for this use case.
 
-### Why MedQuAD?
+### Why curated biomedical sources?
 
-MedQuAD provides structured biomedical QA pairs from authoritative NIH sources (MedlinePlus, Cancer.gov, GHR, etc.), making it ideal for a grounded Q&A system. The structured format also makes evaluation easier.
+The service can index prepared local biomedical source files and documents
+uploaded through the API. When enabled, PubMed abstract retrieval is a best-effort
+fallback and is clearly labeled as external research material. The repository
+does not include the local corpus files, so a fresh clone needs those files or
+user-uploaded documents to answer from an indexed corpus.
 
 ---
 
 ## Known Limitations
 
-- **No real-time data:** Corpus is static. Recent clinical guidelines or drug approvals after the MedQuAD snapshot are not covered.
-- **Hallucination on adversarial queries:** The system still generates plausible-sounding but unsupported answers for some adversarial queries. Refusal logic is implemented but not yet fully evaluated.
-- **Multi-hop reasoning:** Questions requiring synthesis across multiple documents (e.g. "How does obesity contribute to diabetes via insulin resistance?") show lower accuracy than factoid questions.
-- **MedQuAD coverage gaps:** MedQuAD covers a broad but not exhaustive set of conditions. Rare diseases and highly specialised clinical topics may return low-confidence results.
+- **Corpus availability and coverage:** Prepared local corpus files are not included in the repository. Without them, users need to upload documents. Local and uploaded biomedical sources can be incomplete or outdated; an optional PubMed fallback can retrieve recent abstracts but is not a substitute for clinical guidelines or validation.
+- **Evaluation coverage:** Evaluation adapters and screening tools exist, but this README does not report a current end-to-end benchmark or clinical validation result.
+- **Runtime durability:** Uploaded documents, indexes, provider clients, and repair contexts are process-local. Restarts require reconfiguration and re-upload; multi-worker deployment is not supported for these runtime objects.
+- **Heuristic safety checks:** Refusal, PII, citation, and claim-support checks are limited screening mechanisms and may miss unsafe or unsupported output.
 - **Not a diagnostic tool:** This system must never be used for clinical decision making. See [Safety & Ethics](#safety--ethics).
 
 ---
 
 ## Roadmap
 
-### Phase 3 (current sprint)
-- [ ] Formal retrieval evaluation (Recall@K, MRR) across three retriever configurations
-- [ ] Cross-encoder reranker integration (in progress)
-- [ ] Baseline comparisons: plain LLM vs BM25+LLM vs full hybrid RAG
-- [ ] REST API: `POST /query`, `GET /health`, `POST /feedback`
-- [ ] User evaluation study with medical students
+### Next work
+- [ ] Run and publish reproducible retrieval and generation evaluations against the current code and datasets
+- [ ] Validate answer quality, refusal behavior, and safety checks with independent biomedical reviewers
+- [ ] Deploy the FastAPI backend with durable shared session, document, and rate-limit storage before scaling beyond one worker
+- [ ] Deploy the Vite frontend with a production API URL, CORS allowlist, and managed secrets
 
-### Phase 4
-- [ ] Safety audit and bias analysis
-- [ ] "Not a substitute for professional advice" enforcement in every response
-- [ ] Dataset bias and limitations documentation
-- [ ] Results suitable for ACM Student Project Conference 2026 submission
+### Completed implementation milestones
+- [x] React + TypeScript dashboard and FastAPI application boundary
+- [x] Session-scoped query, document ingestion, retrieval, evaluation, audit, and governance API features
+- [x] Provider configuration for Cohere, OpenAI, and Hugging Face using server-side credentials
+- [x] SQLite persistence for session and audit metadata
 
 ---
 
@@ -529,10 +566,10 @@ MedQuAD provides structured biomedical QA pairs from authoritative NIH sources (
 
 > **⚠️ Critical:** This system is a research prototype and **must not** be used for clinical diagnosis, treatment decisions, or any form of medical advice.
 
-- All responses are AI-generated from a static biomedical corpus and may be incomplete, outdated, or incorrect
+- Responses are AI-generated from indexed documents and may be incomplete, outdated, or incorrect; optional PubMed fallback results are external research sources
 - The system implements refusal logic for queries requesting diagnoses or clinical recommendations
 - Users are shown a disclaimer on every session
-- Hallucination rate is tracked and minimisation is a core research objective
+- Current hallucination and clinical accuracy rates have not been established
 - The project follows the Pan-Africa Center for AI Ethics guidelines (PACFAIE, 2025)
 
 ---
