@@ -3,7 +3,6 @@
 > A domain-specific Retrieval-Augmented Generation system for grounded biomedical Q&A, built on 32,814 MedQuAD documents with hybrid retrieval, Cohere Command-R, and a research-grade evaluation framework.
 
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?style=flat-square&logo=python&logoColor=white)](https://python.org)
-[![Streamlit](https://img.shields.io/badge/Streamlit-1.28+-FF4B4B?style=flat-square&logo=streamlit&logoColor=white)](https://streamlit.io)
 [![Cohere](https://img.shields.io/badge/Cohere-Command--R-39594C?style=flat-square)](https://cohere.com)
 [![FAISS](https://img.shields.io/badge/FAISS-Vector_Search-0064BD?style=flat-square)](https://faiss.ai)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](LICENSE)
@@ -17,7 +16,6 @@
 - [Architecture](#architecture)
 - [Project Status](#project-status)
 - [Quick Start](#quick-start)
-- [Deploying to Streamlit Cloud](#deploying-to-streamlit-cloud)
 - [Configuration](#configuration)
 - [Evaluation Framework](#evaluation-framework)
 - [System Design Decisions](#system-design-decisions)
@@ -47,26 +45,6 @@ This project implements a **research prototype for biomedical question answering
 
 ---
 
-## Live Demo
-
-> 🚀 **[Open the live app →](https://your-app-name.streamlit.app)** *(replace with your Streamlit Cloud URL)*
-
-The demo requires a Cohere API key (free tier works). You can get one at [dashboard.cohere.com](https://dashboard.cohere.com/api-keys).
-
-The Streamlit research dashboard provides Overview, Knowledge Base, RAG Playground,
-Evaluation Lab, Safety & Governance, and Audit History sections. Its retrieval
-evaluation is manually labeled and source-level; answer-quality assessments are
-human rubric ratings rather than automated or clinical validation. Evaluation runs
-capture the labels, ranked evidence, and a non-secret configuration fingerprint.
-The Governance section includes an operator-authored bias/fairness report and an
-impact × likelihood ethical-risk triage score. The security posture explicitly
-identifies missing application login and PII/PHI redaction; it does not certify
-enterprise security. Session activity, configuration snapshots, and remediation
-history remain in memory until exported as JSON. This prototype is for research
-use and is not a clinically validated system.
-
----
-
 ## Architecture
 
 ### Application boundary
@@ -89,9 +67,6 @@ FastAPI (app.main:app)
                ▼
      Existing Python RAG pipeline
 ```
-
-The Streamlit dashboard remains available during migration; it uses the same
-Python pipeline directly.
 
 ```
 User Query
@@ -162,8 +137,6 @@ Biomedical-RAG/
 │   ├── api.py              ← Canonical FastAPI endpoints and session services
 │   ├── main.py             ← FastAPI entry point: app.main:app
 │   └── services.py         ← Shared RAG service adapter
-├── dashboard/
-│   └── app.py              ← Existing Streamlit dashboard
 ├── rag/
 │   ├── retriever.py        ← Hybrid FAISS + BM25 retrieval
 │   ├── reranker.py         ← Cross-encoder reranking
@@ -174,8 +147,6 @@ Biomedical-RAG/
 ├── configs/
 │   └── config.yaml         ← Legacy configuration (not loaded by FastAPI)
 ├── data/                   ← MedQuAD processed corpus (not committed)
-├── .streamlit/
-│   └── secrets.toml        ← API keys (gitignored)
 ├── requirements.txt
 ├── runtime.txt             ← python-3.11
 └── README.md
@@ -307,17 +278,6 @@ export to retain a record. PII and prompt-attack checks are heuristic and do not
 constitute comprehensive protection, enterprise security certification, or
 clinical validation.
 
-### Existing Streamlit dashboard
-
-The Streamlit app remains available during migration and continues to use the same
-Python RAG pipeline:
-
-```bash
-streamlit run dashboard/app.py
-```
-
-It is still the route for Streamlit Cloud deployments documented below.
-
 ### Prerequisites
 
 - Python **3.11** (required — 3.14 has LangChain/Pydantic incompatibilities)
@@ -341,18 +301,25 @@ source venv311/bin/activate        # Linux/Mac
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Set up API keys (optional — can paste in UI)
-cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-# Edit secrets.toml and add your keys
+# 4. Set provider credentials in the environment
+$env:COHERE_API_KEY = "your-key"
 ```
 
 ### Running locally
 
 ```bash
-streamlit run dashboard/app.py
+uvicorn app.main:app --reload
 ```
 
-Open `http://localhost:8501` in your browser.
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser.
 
 ### First-time setup in the app
 
@@ -363,47 +330,6 @@ Open `http://localhost:8501` in your browser.
 5. Ask a biomedical question in the chat
 
 ---
-
-## Deploying to Streamlit Cloud
-
-### One-time setup
-
-1. Push your code to GitHub (this repo)
-2. Go to [share.streamlit.io](https://share.streamlit.io)
-3. Click **New app**
-4. Set:
-   - **Repository:** `emekaphilian/Biomedical-RAG`
-   - **Branch:** `main`
-   - **Main file path:** `dashboard/app.py`
-5. Click **Advanced settings** → **Secrets** and add:
-
-```toml
-cohere_api_key = "your-cohere-api-key-here"
-# Optional:
-# openai_api_key = "sk-..."
-# huggingface_api_key = "hf_..."
-```
-
-6. Click **Deploy**
-
-Streamlit Cloud will install dependencies from `requirements.txt` and use Python 3.11 from `runtime.txt` automatically.
-
-### After deployment
-
-- Your app URL will be `https://your-app-name.streamlit.app`
-- Share this URL with your supervisors — they can use it without any local setup
-- To redeploy after code changes: push to `main` on GitHub, Streamlit redeploys automatically
-- To force a cold restart: `share.streamlit.io` → your app → ⋮ → **Reboot app**
-
-### Secrets for Streamlit Cloud
-
-The app reads API keys from `st.secrets` automatically when deployed. The key names must match exactly:
-
-| Provider | Secret key name |
-|---|---|
-| Cohere | `cohere_api_key` |
-| OpenAI | `openai_api_key` |
-| Hugging Face | `huggingface_api_key` |
 
 For optional RAGGuard observation delivery, add these server-side secrets to
 the deployment that runs queries (or set the matching environment variables on
@@ -428,9 +354,7 @@ authorizes delivery to RAGGuard. The optional `RAGGUARD_REPAIR_TOKEN` belongs on
 the FastAPI deployment that exposes `/internal/ragguard/repairs`; it must be a
 dedicated credential matching the one configured in RAGGuard. Repair runs only
 after that authenticated endpoint is called and never replaces the answer already
-returned to the user. A Streamlit-only deployment can send observations, but it
-does not expose the FastAPI repair endpoint. Keep tokens in deployment secrets;
-do not commit them.
+returned to the user. Keep RAGGuard tokens in deployment secrets and do not commit them.
 
 Repair callbacks are accepted for up to five minutes after the query. Context
 contains the original question and recent conversation only while a repair is
@@ -473,7 +397,7 @@ The React + FastAPI application is the canonical deployment path. Provider defau
 and request controls are defined in `app/api.py`; the active `RAGService` pipeline
 settings are defined in `app/services.py` and `rag/pipeline.py`. The legacy
 `configs/config.yaml` is not loaded by that path and should not be treated as an
-effective runtime configuration. Streamlit remains a separate legacy interface.
+effective runtime configuration.
 
 The following block is a historical example only; changing it does not configure
 the canonical FastAPI service:

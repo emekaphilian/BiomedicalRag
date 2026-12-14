@@ -289,7 +289,7 @@ With stabilization:
 #### Option B: Deploy to Web
 **Block 8: Production Deployment**
 - REST API (FastAPI)
-- Web UI (Streamlit)
+- Web UI (React)
 - Docker containerization
 - Load testing
 

@@ -64,7 +64,6 @@ def verify_structure():
         "evaluation/retrieval_metrics.py": "Retrieval metrics",
         "evaluation/generation_metrics.py": "Generation metrics",
         "app/api.py": "FastAPI application",
-        "app/streamlit_app.py": "Streamlit application",
         "configs/config.yaml": "Configuration file",
         "requirements.txt": "Dependencies",
         "README.md": "Documentation",
@@ -196,7 +195,6 @@ def main():
    pytest tests/ -v
 
 4. Start development:
-   - Streamlit: streamlit run app/streamlit_app.py
    - FastAPI:  python app/api.py
     """)
 

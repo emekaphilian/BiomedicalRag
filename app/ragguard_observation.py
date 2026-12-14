@@ -26,18 +26,8 @@ _worker_started = False
 
 
 def get_server_setting(name: str, default: str = "") -> str:
-    """Read server-side env or Streamlit secrets without exposing secret values."""
-    value = os.getenv(name, "").strip()
-    if value:
-        return value
-    try:
-        import streamlit as st
-
-        value = str(st.secrets.get(name, default)).strip()
-    except Exception:
-        # Streamlit is optional for the FastAPI service and secrets may be absent.
-        value = default
-    return value
+    """Read a server-side environment setting without exposing secret values."""
+    return os.getenv(name, default).strip()
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,10 +62,7 @@ class RAGGuardObserver:
 
     @classmethod
     def from_environment(cls) -> "RAGGuardObserver | None":
-        """Create an observer only when all required server-side settings exist.
-
-        Environment variables take precedence over Streamlit server secrets.
-        """
+        """Create an observer only when all required server-side settings exist."""
         base_url = get_server_setting("RAGGUARD_URL")
         application_id = get_server_setting("RAGGUARD_APPLICATION_ID", "biomedicalrag")
         environment = get_server_setting("RAGGUARD_ENVIRONMENT", "development")

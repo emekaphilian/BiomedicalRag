@@ -233,8 +233,7 @@
 ```
 rag-qa/
 ├── app/
-│   ├── streamlit_app.py        [UI Layer - Future]
-│   └── api.py                  [REST API - Future]
+│   └── api.py                  [REST API]
 │
 ├── rag/
 │   ├── document.py             [Document class]
@@ -307,20 +306,6 @@ rag-qa/
 - ✓ Command-line interface working (`tests/test_generation.py`)
 - ✓ Mock LLM for testing without OpenAI API key
 - ✓ Modular API for programmatic use
-
-### Next: Web UI (Block 8)
-```python
-# Streamlit app (app/streamlit_app.py)
-from rag.generation_pipeline import GroundedGenerationPipeline
-
-pipeline = GroundedGenerationPipeline(use_mock=False)
-
-query = st.text_input("Ask a biomedical question:")
-if query:
-    result = pipeline.generate(query)
-    st.write("Answer:", result["answer"])
-    st.write("Sources:", result["sources"])
-```
 
 ### Next: REST API (Block 8)
 ```python
@@ -468,7 +453,7 @@ Token efficiency + quality improvement
 
 ### Short-term (Block 8)
 1. REST API deployment
-2. Streamlit UI
+2. React UI
 3. Docker containerization
 4. Load testing
 

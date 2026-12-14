@@ -1,4 +1,4 @@
-"""Streamlit-free helpers for dashboard session and configuration logic."""
+"""Helpers for dashboard session and configuration logic."""
 
 from __future__ import annotations
 
@@ -9,12 +9,12 @@ from typing import Callable, Mapping, MutableMapping, Optional, Sequence
 
 
 def get_saved_api_key(provider: str, secrets, environ: Optional[Mapping[str, str]] = None) -> str:
-    """Read a provider key from Streamlit secrets, falling back to the environment."""
+    """Read a provider key from a secrets mapping, falling back to the environment."""
     environ = os.environ if environ is None else environ
     name = f"{provider}_api_key"
     try:
         value = secrets.get(name, "")
-    except Exception:  # Streamlit's missing-secrets exception varies by version.
+    except Exception:
         value = ""
     return str(value or environ.get(name.upper(), "") or "")
 

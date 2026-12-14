@@ -112,7 +112,7 @@ def load_default_corpus() -> List[BiomedicalDocument]:
 
 
 class RAGService:
-    """Expose the upload and query methods expected by the Streamlit UI."""
+    """Expose shared upload and query methods for application consumers."""
 
     def __init__(self, provider: str, model: str, api_key: str):
         provider = provider.lower()
@@ -168,9 +168,9 @@ class RAGService:
     def refresh_default_corpus(self) -> bool:
         """Load the prepared corpus if this cached service has no index yet.
 
-        Streamlit can keep a service in its session after the local corpus has
-        been downloaded or generated. Refreshing an empty service here avoids
-        making users upload a document just to unlock the prepared corpus.
+        A cached service can outlive downloaded or generated local corpus state.
+        Refreshing an empty service here avoids making users upload a document
+        just to unlock the prepared corpus.
         """
         if self.pipeline.vectorstore is not None:
             return False
